@@ -14,7 +14,11 @@ namespace XboxAutoRadio
     /// 10 ms <see cref="MediaStreamSample"/> objects. If the MacBook stalls, silence is
     /// served so the MediaPlayer clock keeps running instead of failing the stream.
     /// </summary>
-    public sealed class PcmStreamSource : MediaStreamSource
+    /// <remarks>
+    /// <see cref="MediaStreamSource"/> is a sealed WinRT runtime class, so this type
+    /// composes one instead of deriving from it.
+    /// </remarks>
+    public sealed class PcmStreamSource
     {
         public const int SampleRate = 48000;
         public const int Channels = 2;
@@ -25,6 +29,7 @@ namespace XboxAutoRadio
         private const int SilenceBytes = 480 * Channels * (BitsPerSample / 8);
 
         private readonly JitterRingBuffer _buffer;
+        private readonly MediaStreamSource _source;
         private readonly byte[] _silence = new byte[SilenceBytes];
         private readonly TimeSpan _frameDuration = TimeSpan.FromMilliseconds(FrameMilliseconds);
 
@@ -34,14 +39,16 @@ namespace XboxAutoRadio
         private bool _closed;
 
         public PcmStreamSource(JitterRingBuffer buffer)
-            : base(new AudioStreamDescriptor(
-                AudioEncodingProperties.CreatePcm(SampleRate, Channels, BitsPerSample)))
         {
             _buffer = buffer ?? throw new ArgumentNullException(nameof(buffer));
-            Starting += OnStarting;
-            SampleRequested += OnSampleRequested;
-            Closed += OnClosed;
+            _source = new MediaStreamSource(new AudioStreamDescriptor(
+                AudioEncodingProperties.CreatePcm(SampleRate, Channels, BitsPerSample)));
+            _source.Starting += OnStarting;
+            _source.SampleRequested += OnSampleRequested;
+            _source.Closed += OnClosed;
         }
+
+        public MediaStreamSource Source => _source;
 
         public long Underruns => Interlocked.Read(ref _underruns);
 
@@ -135,7 +142,7 @@ namespace XboxAutoRadio
             _source = new PcmStreamSource(_buffer);
             _player = new MediaPlayer
             {
-                Source = MediaSource.CreateFromMediaStreamSource(_source),
+                Source = MediaSource.CreateFromMediaStreamSource(_source.Source),
                 AudioCategory = MediaPlayerAudioCategory.Media,
                 Volume = NormalVolume
             };
