@@ -143,6 +143,8 @@ class MockXboxReceiver:
                 payload = self._audio.get(timeout=0.08)
             except queue.Empty:
                 continue
+            if not self.playing:
+                continue
             target = self.volume
             alpha = 1.0 - math.exp(-0.010 / 0.08)
             current_volume += (target - current_volume) * alpha
@@ -230,6 +232,9 @@ class MockXboxReceiver:
                     {"t": round(time.monotonic() - self.log.start, 3), "playing": False}
                 )
                 self.log.emit("music_state", playing=False)
+            with contextlib.suppress(queue.Empty):
+                while True:
+                    self._audio.get_nowait()
         elif cmd == "volume":
             self.volume = float(command["value"])
             self.volume_transitions.append(

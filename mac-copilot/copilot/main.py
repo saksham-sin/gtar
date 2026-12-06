@@ -224,6 +224,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--no-vision", action="store_true", help="disable HUD detection"
     )
     parser.add_argument(
+        "--no-speech",
+        action="store_true",
+        help="disable microphone VAD (subtitle detection still ducks music)",
+    )
+    parser.add_argument(
         "--monitor",
         type=int,
         default=1,
@@ -306,21 +311,24 @@ def main(argv: list[str] | None = None) -> int:
     # --- speech monitor -------------------------------------------------------
     speech_monitor: SpeechMonitor | None = None
     speech_backend = "disabled"
-    try:
-        detector = SpeechDetector()
-        speech_backend = detector.backend
-        if args.simulate:
-            speech_source = SimulatedSpeechSource(
-                timeline.speech_start, timeline.speech_end, start_time
-            )
-        else:
-            speech_source = MicrophoneSpeechSource()
-        new_monitor = SpeechMonitor(speech_source, detector)
-        new_monitor.start()
-        speech_monitor = new_monitor
-    except Exception as exc:  # noqa: BLE001 - device/permission errors vary by OS
-        log.warning("speech detection unavailable: %s", exc)
-        speech_backend = "unavailable"
+    if args.no_speech:
+        log.info("microphone speech detection disabled; using subtitles only")
+    else:
+        try:
+            detector = SpeechDetector()
+            speech_backend = detector.backend
+            if args.simulate:
+                speech_source = SimulatedSpeechSource(
+                    timeline.speech_start, timeline.speech_end, start_time
+                )
+            else:
+                speech_source = MicrophoneSpeechSource()
+            new_monitor = SpeechMonitor(speech_source, detector)
+            new_monitor.start()
+            speech_monitor = new_monitor
+        except Exception as exc:  # noqa: BLE001 - device/permission errors vary by OS
+            log.warning("speech detection unavailable: %s", exc)
+            speech_backend = "unavailable"
 
     # --- vision ---------------------------------------------------------------
     vehicle_detector = VehicleHudDetector(debounce_frames=4)

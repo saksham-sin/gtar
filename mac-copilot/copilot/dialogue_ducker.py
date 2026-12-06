@@ -260,11 +260,14 @@ class MicrophoneSpeechSource:
             except (TypeError, IndexError, ValueError) as exc:
                 raise RuntimeError("no input device for speech detection") from exc
         self.device_index = index
+        info = sd.query_devices(index)
+        max_channels = int(info["max_input_channels"])
+        self.channels = max(1, min(CHANNELS, max_channels))
         self._stream = sd.RawInputStream(
             samplerate=SAMPLE_RATE,
             blocksize=SAMPLES_PER_FRAME,
             device=index,
-            channels=CHANNELS,
+            channels=self.channels,
             dtype="int16",
         )
         self._stream.start()
@@ -272,7 +275,17 @@ class MicrophoneSpeechSource:
     def frames(self) -> Iterator[bytes]:
         while True:
             data, _overflow = self._stream.read(SAMPLES_PER_FRAME)
-            yield bytes(data)
+            payload = bytes(data)
+            if self.channels == CHANNELS:
+                yield payload
+                continue
+            samples = np.frombuffer(payload, dtype=np.int16)
+            if self.channels == 1:
+                # The speech detector expects interleaved stereo frames.
+                stereo = np.repeat(samples, CHANNELS)
+            else:
+                stereo = samples.reshape(-1, self.channels)[:, :CHANNELS]
+            yield stereo.astype(np.int16, copy=False).tobytes()
 
     def close(self) -> None:
         try:
