@@ -1,0 +1,7 @@
+{
+  "venvPath": "mac-copilot",
+  "venv": ".venv",
+  "extraPaths": ["mac-copilot"],
+  "pythonVersion": "3.15",
+  "include": ["mac-copilot/copilot", "mac-copilot/tests"]
+}

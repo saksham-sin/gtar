@@ -1,0 +1,11 @@
+# Runtime
+numpy>=1.26
+opencv-python-headless>=4.9
+mss>=9.0
+sounddevice>=0.4.6
+webrtcvad>=2.0.10
+# webrtcvad still imports pkg_resources, removed from setuptools>=81
+setuptools<81
+
+# Tests
+pytest>=8.0

@@ -1,0 +1,27 @@
+# Python
+.venv
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
+# UWP / Visual Studio
+xbox-receiver/AppPackages/
+xbox-receiver/bin/
+xbox-receiver/obj/
+xbox-receiver/.vs/
+xbox-receiver/*_TemporaryKey.pfx
+*.msixupload
+*.appxupload
+*.msix
+*.appx
+*.cer
+
+# macOS
+.DS_Store
+
+# Pi harness session data
+.pi-subagents/
+
+# Logs
+*.log

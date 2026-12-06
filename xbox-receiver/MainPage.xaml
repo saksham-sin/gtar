@@ -1,0 +1,198 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="XboxAutoRadio.MainPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d"
+    Background="#0B0F14">
+
+    <Page.Resources>
+        <SolidColorBrush x:Key="AccentBrush" Color="#7CE7B1" />
+        <SolidColorBrush x:Key="MutedBrush" Color="#7C8B99" />
+        <SolidColorBrush x:Key="CardBrush" Color="#141B22" />
+        <SolidColorBrush x:Key="DangerBrush" Color="#F27C7C" />
+    </Page.Resources>
+
+    <Grid Margin="64,40,64,40">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="18">
+            <TextBlock
+                Text="GTA 6"
+                FontSize="24"
+                FontWeight="Bold"
+                Foreground="{StaticResource AccentBrush}"
+                VerticalAlignment="Center" />
+            <TextBlock
+                Text="AUTO RADIO"
+                FontSize="44"
+                FontWeight="Bold"
+                Foreground="#ECF2F6"
+                CharacterSpacing="80"
+                VerticalAlignment="Center" />
+            <TextBlock
+                Text="BACKGROUND AUDIO CO-PILOT"
+                FontSize="16"
+                Foreground="{StaticResource MutedBrush}"
+                CharacterSpacing="60"
+                VerticalAlignment="Center"
+                Margin="16,4,0,0" />
+        </StackPanel>
+
+        <!-- Status cards -->
+        <Grid Grid.Row="1" Margin="0,32,0,32" ColumnSpacing="28">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="1.25*" />
+                <ColumnDefinition Width="1*" />
+            </Grid.ColumnDefinitions>
+
+            <Border
+                Grid.Column="0"
+                Background="{StaticResource CardBrush}"
+                CornerRadius="24"
+                Padding="40,34,40,34">
+                <StackPanel Spacing="18">
+                    <StackPanel Orientation="Horizontal" Spacing="16">
+                        <Ellipse
+                            x:Name="StatusDot"
+                            Width="20"
+                            Height="20"
+                            Fill="{StaticResource AccentBrush}"
+                            VerticalAlignment="Center" />
+                        <TextBlock
+                            x:Name="StatusText"
+                            Text="STARTING"
+                            FontSize="30"
+                            FontWeight="SemiBold"
+                            Foreground="#ECF2F6"
+                            VerticalAlignment="Center" />
+                        <TextBlock
+                            Text="LAN BRIDGE"
+                            FontSize="14"
+                            Foreground="{StaticResource MutedBrush}"
+                            CharacterSpacing="60"
+                            VerticalAlignment="Center"
+                            Margin="8,4,0,0" />
+                    </StackPanel>
+
+                    <TextBlock
+                        x:Name="ConnectionText"
+                        Text="MacBook  —"
+                        FontSize="24"
+                        Foreground="#ECF2F6" />
+
+                    <TextBlock
+                        x:Name="LocalIpText"
+                        Text="this console  —"
+                        FontSize="18"
+                        Foreground="{StaticResource MutedBrush}" />
+
+                    <StackPanel Spacing="8" Margin="0,8,0,0">
+                        <TextBlock
+                            x:Name="BufferText"
+                            Text="Buffer 0 ms"
+                            FontSize="18"
+                            Foreground="{StaticResource MutedBrush}" />
+                        <ProgressBar
+                            x:Name="BufferBar"
+                            Height="10"
+                            Minimum="0"
+                            Maximum="100"
+                            Value="0"
+                            Foreground="{StaticResource AccentBrush}"
+                            Background="#23303B" />
+                    </StackPanel>
+
+                    <TextBlock
+                        x:Name="StatsText"
+                        Text="0 frames · 0.0 MB"
+                        FontSize="18"
+                        Foreground="{StaticResource MutedBrush}" />
+
+                    <TextBlock
+                        x:Name="LossText"
+                        Text="lost 0 · duplicates 0 · underruns 0"
+                        FontSize="18"
+                        Foreground="{StaticResource MutedBrush}" />
+                </StackPanel>
+            </Border>
+
+            <Border
+                Grid.Column="1"
+                Background="{StaticResource CardBrush}"
+                CornerRadius="24"
+                Padding="40,34,40,34">
+                <StackPanel Spacing="10">
+                    <TextBlock
+                        Text="MUSIC LEVEL"
+                        FontSize="14"
+                        Foreground="{StaticResource MutedBrush}"
+                        CharacterSpacing="60" />
+                    <TextBlock
+                        x:Name="VolumeText"
+                        Text="85%"
+                        FontSize="80"
+                        FontWeight="Bold"
+                        Foreground="#ECF2F6" />
+                    <ProgressBar
+                        x:Name="VolumeBar"
+                        Height="16"
+                        Minimum="0"
+                        Maximum="100"
+                        Value="85"
+                        Foreground="{StaticResource AccentBrush}"
+                        Background="#23303B" />
+
+                    <TextBlock
+                        x:Name="TrackText"
+                        Text="Background audio · paused"
+                        FontSize="22"
+                        Foreground="#ECF2F6"
+                        Margin="0,16,0,0" />
+
+                    <TextBlock
+                        x:Name="PlaybackStateText"
+                        Text="MediaPlayer idle"
+                        FontSize="18"
+                        Foreground="{StaticResource MutedBrush}" />
+
+                    <TextBlock
+                        Text="normal 85%   ·   dialogue duck 15%"
+                        FontSize="16"
+                        Foreground="{StaticResource MutedBrush}"
+                        Margin="0,8,0,0" />
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- Footer -->
+        <Grid Grid.Row="2">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <TextBlock
+                Grid.Row="0"
+                Text="DOUBLE-TAP RT = 65% CRUISE      LT BRAKE CANCELS      DIALOGUE AUTO-DUCKS"
+                FontSize="16"
+                Foreground="{StaticResource MutedBrush}"
+                CharacterSpacing="40" />
+            <TextBlock
+                x:Name="ErrorText"
+                Grid.Row="1"
+                Text=""
+                FontSize="16"
+                Foreground="{StaticResource DangerBrush}"
+                TextWrapping="Wrap"
+                Margin="0,8,0,0"
+                Visibility="Collapsed" />
+        </Grid>
+    </Grid>
+</Page>
