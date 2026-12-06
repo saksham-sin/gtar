@@ -25,3 +25,6 @@ xbox-receiver/*_TemporaryKey.pfx
 
 # Logs
 *.log
+
+# Locally downloaded CI artifacts
+/dist/
