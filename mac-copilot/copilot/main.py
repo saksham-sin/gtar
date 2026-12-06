@@ -50,6 +50,7 @@ from copilot.protocol import (
     ControlError,
 )
 from copilot.vision_detector import (
+    GameplayHudDetector,
     SubtitleDetector,
     VehicleHudDetector,
     VehicleTransition,
@@ -229,6 +230,15 @@ def build_parser() -> argparse.ArgumentParser:
         help="disable microphone VAD (subtitle detection still ducks music)",
     )
     parser.add_argument(
+        "--trigger",
+        choices=("vehicle", "gameplay-hud"),
+        default="vehicle",
+        help=(
+            "music trigger: bottom-right vehicle telemetry, or GTA 6's top-left "
+            "contextual HUD (no speedometer exists in GTA 6)"
+        ),
+    )
+    parser.add_argument(
         "--monitor",
         type=int,
         default=1,
@@ -331,7 +341,10 @@ def main(argv: list[str] | None = None) -> int:
             speech_backend = "unavailable"
 
     # --- vision ---------------------------------------------------------------
-    vehicle_detector = VehicleHudDetector(debounce_frames=4)
+    if args.trigger == "gameplay-hud":
+        vehicle_detector = GameplayHudDetector(debounce_frames=4)
+    else:
+        vehicle_detector = VehicleHudDetector(debounce_frames=4)
     subtitle_detector = SubtitleDetector(on_frames=1, off_frames=2)
     capture: ScreenCapture | None = None
     if not args.no_vision and not args.simulate:
@@ -346,9 +359,10 @@ def main(argv: list[str] | None = None) -> int:
     cruise_sink = LoggingGamepadSink()
     cruise = CruiseController(cruise_sink)
     log.info(
-        "speech=%s vision=%s cruise=state-machine (throttle %.2f)",
+        "speech=%s vision=%s trigger=%s cruise=state-machine (throttle %.2f)",
         speech_backend,
         "synthetic" if args.simulate else ("off" if args.no_vision else "mss"),
+        args.trigger,
         cruise.throttle,
     )
     if args.interactive:

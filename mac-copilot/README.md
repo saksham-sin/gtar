@@ -10,7 +10,7 @@ also carries the highway cruise-control state machine.
 |--------|-----------|
 | `copilot/protocol.py` | GTAR UDP packer/unpacker, sequence tracker, reconnect-on-failure TCP JSON client |
 | `copilot/audio_streamer.py` | BlackHole 2ch capture at 48 kHz/16-bit/stereo → 10 ms UDP frames; deterministic test-tone fallback |
-| `copilot/vision_detector.py` | bottom-right speedometer score + 4-frame (**≈1.0 s**) debounce state machine; bottom-center subtitle pixel detector; synthetic frames |
+| `copilot/vision_detector.py` | bottom-right telemetry score (legacy) or GTA 6 top-left HUD bars + 4-frame (**≈1.0 s**) debounce; bottom-center subtitle pixel detector; synthetic frames |
 | `copilot/dialogue_ducker.py` | 300–3400 Hz band-pass + `webrtcvad`, 3-frame hold, 0.85 → 0.15 exponential duck, 1.2 s release, restore to 0.85 |
 | `copilot/cruise_control.py` | double-tap RT → 65 % throttle lock, single tap / LT brake / hotkey release, brake interlock |
 | `copilot/main.py` | CLI orchestration: play/pause on vehicle events, volume commands, telemetry JSONL |
@@ -27,7 +27,8 @@ Open **Audio MIDI Setup → + → Create Multi-Output Device**, tick **MacBook S
 YouTube Music / Apple Music / Spotify now reaches both your speakers and the Xbox.
 
 No BlackHole? The daemon logs a warning and streams a 440 Hz test tone, which is enough for
-end-to-end validation.
+end-to-end validation. Because the mock plays that tone through the same Mac's speakers,
+run such local checks with `--no-speech`; subtitle-based ducking remains active.
 
 ## 2. Set up the virtualenv
 
@@ -69,6 +70,9 @@ Terminal 2 — controller:
 
 # real capture/vision against the mock receiver
 .venv/bin/python -m copilot.main --xbox-ip 127.0.0.1 --source blackhole
+
+# GTA 6 has no speedometer; trigger on its contextual top-left HUD instead
+.venv/bin/python -m copilot.main --xbox-ip 127.0.0.1 --trigger gameplay-hud
 ```
 
 Inspect `/tmp/mock.jsonl` for `music_state`, `volume_command`, and `summary` transitions.
@@ -95,6 +99,8 @@ Inspect `/tmp/mock.jsonl` for `music_state`, `volume_command`, and `summary` tra
 | `--fps` | 4 | vision sampling rate |
 | `--source` | auto | `auto` / `blackhole` / `tone` |
 | `--no-audio` / `--no-vision` | off | disable one half for debugging |
+| `--no-speech` | off | disable microphone VAD; subtitles still duck (recommended with the test-tone fallback) |
+| `--trigger` | `vehicle` | `vehicle` = bottom-right telemetry; `gameplay-hud` = GTA 6 contextual top-left HUD (no speedometer exists) |
 | `--monitor` | 1 | `mss` monitor index |
 | `--interactive` | off | stdin commands: `cruise`, `play`, `pause`, `quit` |
 | `--log` | none | JSONL telemetry path |

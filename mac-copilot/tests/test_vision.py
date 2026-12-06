@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import cv2
 import numpy as np
 import pytest
 
@@ -10,6 +11,7 @@ from copilot.vision_detector import (
     VehicleHudDetector,
     VehicleState,
     VehicleTransition,
+    gameplay_hud_present,
     score_vehicle_roi,
     subtitle_present,
     synthetic_frame,
@@ -26,6 +28,23 @@ def test_synthetic_frame_separates_vehicle_and_no_vehicle() -> None:
         score_vehicle_roi(in_car).vehicle_score
         > score_vehicle_roi(on_foot).vehicle_score
     )
+
+
+def test_gameplay_hud_detects_top_left_status_bars() -> None:
+    frame = np.zeros((720, 1280, 3), dtype=np.uint8)
+    for hue, y0, y1 in ((170, 40, 60), (85, 70, 90), (135, 100, 120)):
+        bgr = cv2.cvtColor(
+            np.array([[[hue, 220, 230]]], dtype=np.uint8), cv2.COLOR_HSV2BGR
+        )[0, 0]
+        frame[y0:y1, 40:280] = bgr
+    assert gameplay_hud_present(frame)
+    assert not gameplay_hud_present(np.zeros_like(frame))
+
+
+def test_smooth_bright_wall_is_not_a_vehicle_hud() -> None:
+    # Uniform brightness has no edge density; a wall/sky must not trigger the HUD gate.
+    wall = np.full((720, 1280, 3), 220, dtype=np.uint8)
+    assert not vehicle_present(wall)
 
 
 def test_debounce_requires_four_consecutive_frames() -> None:

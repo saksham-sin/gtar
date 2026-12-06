@@ -14,6 +14,7 @@ import logging
 from dataclasses import dataclass
 from enum import StrEnum
 
+import cv2
 import numpy as np
 
 log = logging.getLogger(__name__)
@@ -46,15 +47,22 @@ class FrameScore:
     @property
     def vehicle_present(self) -> bool:
         return (
-            self.vehicle_score >= VEHICLE_SCORE_THRESHOLD and self.bright_ratio >= 0.02
+            self.vehicle_score >= VEHICLE_SCORE_THRESHOLD
+            and self.bright_ratio >= 0.02
+            and self.edge_ratio >= VEHICLE_EDGE_THRESHOLD
         )
 
 
 VEHICLE_SCORE_THRESHOLD = 0.09
+# A bright, smooth wall/road can satisfy the brightness score alone. Real HUD glyphs
+# add horizontal contrast; require at least a little edge density.
+VEHICLE_EDGE_THRESHOLD = 0.004
 
 # ROI fractions (x0, y0, x1, y1).
 VEHICLE_ROI = (0.70, 0.55, 1.0, 1.0)
 SUBTITLE_ROI = (0.25, 0.75, 0.75, 0.97)
+# GTA 6 has no speedometer; its contextual HUD lives in the top-left (health/focus).
+GAMEPLAY_HUD_ROI = (0.0, 0.0, 0.28, 0.28)
 
 
 def _clip_roi(frame: np.ndarray, roi: tuple[float, float, float, float]) -> np.ndarray:
@@ -95,6 +103,26 @@ def vehicle_present(frame: np.ndarray) -> bool:
     return score_vehicle_roi(_clip_roi(frame, VEHICLE_ROI)).vehicle_present
 
 
+def gameplay_hud_present(frame: np.ndarray) -> bool:
+    """Detect GTA 6's top-left health/focus/stamina bars.
+
+    GTA 6 deliberately has no speedometer, so the original bottom-right telemetry
+    assumption cannot trigger on real footage. The contextual HUD's saturated pink,
+    purple, and teal bars are a useful in-game signal instead.
+    """
+    roi = _clip_roi(frame, GAMEPLAY_HUD_ROI)
+    if roi.size == 0:
+        return False
+    hsv = cv2.cvtColor(roi, cv2.COLOR_BGR2HSV)
+    hue, saturation, value = cv2.split(hsv)
+    usable = (saturation >= 80) & (value >= 130)
+    total = float(roi.shape[0] * roi.shape[1])
+    pink = float(np.count_nonzero(usable & (hue >= 150))) / total
+    teal = float(np.count_nonzero(usable & (hue >= 70) & (hue <= 100))) / total
+    purple = float(np.count_nonzero(usable & (hue >= 120) & (hue < 150))) / total
+    return pink >= 0.0015 and (purple >= 0.0003 or teal >= 0.003)
+
+
 class VehicleHudDetector:
     """Debounced ON_FOOT ⇄ IN_VEHICLE state machine.
 
@@ -102,10 +130,11 @@ class VehicleHudDetector:
     4 FPS equals ~1.0 s. Flicker resets the streak.
     """
 
-    def __init__(self, debounce_frames: int = 4) -> None:
+    def __init__(self, debounce_frames: int = 4, label: str = "vehicle") -> None:
         if debounce_frames < 1:
             raise ValueError("debounce_frames must be >= 1")
         self.debounce_frames = debounce_frames
+        self.label = label
         self._state = VehicleState.ON_FOOT
         self._candidate: bool | None = None
         self._streak = 0
@@ -154,10 +183,14 @@ class VehicleHudDetector:
             )
         )
         log.info(
-            "vehicle %s after %d frames (t=%.2fs)",
+            "%s %s after %d frames (t=%.2fs) bright=%.3f edge=%.4f score=%.3f",
+            self.label,
             transition.value,
             self._streak,
             timestamp,
+            self.last_score.bright_ratio,
+            self.last_score.edge_ratio,
+            self.last_score.vehicle_score,
         )
         self._candidate = None
         self._streak = 0
@@ -173,6 +206,17 @@ class VehicleHudDetector:
         self._streak = 0
         self._frame_index = 0
         self.last_score = FrameScore(0.0, 0.0, 0.0)
+
+
+class GameplayHudDetector(VehicleHudDetector):
+    """Debounced GTA 6 HUD-presence detector (music during gameplay, not cutscenes)."""
+
+    def __init__(self, debounce_frames: int = 4) -> None:
+        super().__init__(debounce_frames=debounce_frames, label="gameplay HUD")
+
+    def observe(self, frame: np.ndarray, timestamp: float) -> list[VehicleEvent]:
+        self.last_score = FrameScore(0.0, 0.0, 0.0)
+        return self.update(gameplay_hud_present(frame), timestamp)
 
 
 def subtitle_present(frame: np.ndarray) -> bool:
